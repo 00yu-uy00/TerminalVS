@@ -2,6 +2,15 @@
 #define TYPES_H
 #include <stdbool.h>
 
+#define MAX_BULLETS 20
+
+typedef enum{
+    DIR_UP,
+    DIR_DOWN,
+    DIR_LEFT,
+    DIR_RIGHT
+} Direction;
+
 // エンティティ共通構造
 typedef struct
 {
@@ -18,5 +27,13 @@ typedef struct {
     int exp;
     int next_level_exp;
     int kill_count;
+    Direction face_dir;
 } Player;
+
+// 初期攻撃弾の構造体
+typedef struct{
+    Entity base;
+    float vx, vy;
+} Bullet;
+
 #endif
