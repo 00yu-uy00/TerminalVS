@@ -5,6 +5,7 @@
 #define SCREEN_WIDTH  80   // 幅
 #define SCREEN_HEIGHT 40   // 高さ
 
+// タイトル画面表示
 void show_menu(){
     int max_x, max_y;
     getmaxyx(stdscr, max_y, max_x);
