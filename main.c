@@ -24,11 +24,7 @@ typedef struct {
 } Player;
 
 // タイトル画面表示
-void show_title(){
-    int max_x, max_y;
-    getmaxyx(stdscr, max_y, max_x);
-    int start_x = (max_x - SCREEN_WIDTH) / 2;
-    int start_y = (max_y - SCREEN_HEIGHT) / 2;
+void show_title(int start_x, int start_y){
     clear();
 
     // 枠表示
@@ -62,7 +58,7 @@ void draw_game_screen(int start_x, int start_y, Player *p){
     clear();
 
     mvprintw(start_y + 1, start_x + 2, "TIME: 00:00 |");
-    mxprintw(start_y + 2, start_x + 2, "LV: %d | HP: [##########----------]", p->level);
+    mvprintw(start_y + 2, start_x + 2, "LV: %d | HP: [##########----------]", p->level);
     for(int x = 1; x < SCREEN_WIDTH - 1; x++){
         mvaddch(start_y + 4, start_x + x, '-');
     }
@@ -99,6 +95,42 @@ void run_game(int start_x, int start_y){
         .next_level_exp = 300,
         .kill_count = 0
     };
+
+    timeout(100);
+
+    while(1){
+        draw_game_screen(start_x, start_y, &player);
+
+        int ch = getch();
+        if(ch == 'q' || ch == 'Q'){
+            break;
+        }
+
+        float next_x = player.base.x; // 移動先候補x
+        float next_y = player.base.y; // 移動先候補y
+        float speed = 1.0f;           // プレイヤーの移動スピード
+
+        switch(ch){
+            case KEY_UP:case 'w': case 'W': next_y -= speed;
+            break;
+            case KEY_DOWN:case 's': case 'S': next_y += speed;
+            break;
+            case KEY_LEFT:case 'a': case 'A': next_x -= speed;
+            break;
+            case KEY_RIGHT:case 'd': case 'D': next_x += speed;
+            break;
+        }
+
+        if(next_x > 0.0f && next_x < (float)(SCREEN_WIDTH - 1)){
+            player.base.x = next_x;
+        }
+        int field_bottom_y = SCREEN_HEIGHT - 6;
+        if(next_y > 4.0f && next_y < (float)field_bottom_y){
+            player.base.y = next_y;
+        }
+    }
+
+    timeout(-1);
 }
 
 int main(int argc, char *argv[]){
@@ -113,15 +145,17 @@ int main(int argc, char *argv[]){
     noecho();
     keypad(stdscr, TRUE);
 
-    int choice = -1;
     while(1){
-        show_title();
+        int max_x, max_y;
+        getmaxyx(stdscr, max_y, max_x);
+        int start_x = (max_x - SCREEN_WIDTH) / 2;
+        int start_y = (max_y - SCREEN_HEIGHT) / 2;
+
+        show_title(start_x, start_y);
+
         int ch = getch();
         if(ch == '1'){
-            clear();
-            mvprintw(10, 15, "GAME START!");
-            refresh();
-            getch();
+            run_game(start_x, start_y);
         }
         else if(ch == '2'){
             clear();
