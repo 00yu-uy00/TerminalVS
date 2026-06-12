@@ -1,4 +1,6 @@
 #include <ncurses.h>
+#include <stdlib.h>
+#include <math.h>
 #include "game.h"
 #include "types.h"
 #include "render.h"
@@ -28,21 +30,30 @@ void run_game(int start_x, int start_y){
         bullets[i].base.symbol = '-';
     }
 
+    Enemy enemies[MAX_ENEMIES];
+    for(int i = 0; i < MAX_ENEMIES; i++){
+        enemies[i].base.active = false;
+        enemies[i].base.symbol = 'k';
+    }
+
     int attack_timer = 0;
+    int enemy_spawn_timer = 0;
+    int field_bottom_y = SCREEN_HEIGHT - 6;
+
     timeout(100);
 
     while(1){
-        draw_game_screen(start_x, start_y, &player, bullets, MAX_BULLETS);
+        draw_game_screen(start_x, start_y, &player, bullets, MAX_BULLETS, enemies, MAX_ENEMIES);
 
         int ch = getch();
         if(ch == 'q' || ch == 'Q'){
             break;
         }
 
+        // プレイヤー移動処理
         float next_x = player.base.x; // 移動先候補x
         float next_y = player.base.y; // 移動先候補y
         float speed = 1.0f;           // プレイヤーの移動スピード
-
         switch(ch){
             case KEY_UP:case 'w': case 'W':
                 next_y -= speed;
@@ -61,7 +72,6 @@ void run_game(int start_x, int start_y){
                 player.face_dir = DIR_RIGHT;
             break;
         }
-
         if(next_x > 0.0f && next_x < (float)(SCREEN_WIDTH - 1)){
             player.base.x = next_x;
         }
@@ -70,6 +80,7 @@ void run_game(int start_x, int start_y){
             player.base.y = next_y;
         }
 
+        // 自動攻撃の処理
         attack_timer++;
         if(attack_timer >= 10){
             attack_timer = 0;
@@ -101,6 +112,7 @@ void run_game(int start_x, int start_y){
             }
         }
 
+        // 弾の処理
         for(int i = 0; i < MAX_BULLETS; i++){
             if(bullets[i].base.active){
                 bullets[i].base.x += bullets[i].vx;
@@ -110,6 +122,60 @@ void run_game(int start_x, int start_y){
                     bullets[i].base.y <= 4.0f || bullets[i].base.y >= (float)field_bottom_y){
                     bullets[i].base.active = false;
                     
+                }
+            }
+        }
+
+        // 敵のスポーン処理
+        enemy_spawn_timer++;
+        if(enemy_spawn_timer >= 30){
+            enemy_spawn_timer = 0;
+            for(int i = 0; i < MAX_ENEMIES; i++){
+                if(!enemies[i].base.active){
+                    enemies[i].base.active = true;
+                    enemies[i].base.hp = 10;
+                    enemies[i].speed = 0.3f;
+
+                    int side = rand() % 4;
+                    if(side == 0){
+                        enemies[i].base.x = (float)(1 + rand() % (SCREEN_WIDTH - 2));
+                        enemies[i].base.y = 5.0f;
+                    }
+                    else if(side == 1){
+                        enemies[i].base.x = (float)(1 + rand() % (SCREEN_WIDTH - 2));
+                        enemies[i].base.y = (float)(field_bottom_y - 1);
+                    }
+                    else if(side == 2){
+                        enemies[i].base.x = 1.0f;
+                        enemies[i].base.y = (float)(5 + rand() % (field_bottom_y - 5));
+                    }
+                    else{
+                        enemies[i].base.x = (float)(SCREEN_WIDTH - 2);
+                        enemies[i].base.y = (float)(5 + rand() % (field_bottom_y - 5));
+                    }
+                    break;
+                }
+            }
+        }
+
+        for(int i = 0; i < MAX_ENEMIES; i++){
+            if(enemies[i].base.active){
+                float dx = player.base.x - enemies[i].base.x;
+                float dy = player.base.y - enemies[i].base.y;
+                float distance = sqrtf(dx * dx + dy * dy);
+
+                if(distance > 0.1f){
+                    enemies[i].base.x += (dx / distance) * enemies[i].speed;
+                    enemies[i].base.y += (dy / distance) * enemies[i].speed;
+                }
+
+                if((int)enemies[i].base.x == (int)player.base.x && (int)enemies[i].base.y == (int)player.base.y){
+                    player.base.hp -= 10;
+                    enemies[i].base.active = false;
+
+                    if(player.base.hp < 0){
+                        player.base.hp = 0;
+                    }
                 }
             }
         }
