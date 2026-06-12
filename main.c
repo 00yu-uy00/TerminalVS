@@ -5,8 +5,26 @@
 #define SCREEN_WIDTH  80   // 幅
 #define SCREEN_HEIGHT 40   // 高さ
 
+// エンティティ共通構造
+typedef struct
+{
+    float x, y;
+    int hp;
+    bool active;
+    char symbol;
+} Entity;
+
+// プレイヤー構造
+typedef struct {
+    Entity base;
+    int level;
+    int exp;
+    int next_level_exp;
+    int kill_count;
+} Player;
+
 // タイトル画面表示
-void show_menu(){
+void show_title(){
     int max_x, max_y;
     getmaxyx(stdscr, max_y, max_x);
     int start_x = (max_x - SCREEN_WIDTH) / 2;
@@ -39,6 +57,50 @@ void show_menu(){
     refresh();
 }
 
+// ゲーム中のUI表示
+void draw_game_screen(int start_x, int start_y, Player *p){
+    clear();
+
+    mvprintw(start_y + 1, start_x + 2, "TIME: 00:00 |");
+    mxprintw(start_y + 2, start_x + 2, "LV: %d | HP: [##########----------]", p->level);
+    for(int x = 1; x < SCREEN_WIDTH - 1; x++){
+        mvaddch(start_y + 4, start_x + x, '-');
+    }
+    int field_bottom_y = SCREEN_HEIGHT - 6; 
+    for(int x = 1; x < SCREEN_WIDTH - 1; x++) {
+        mvaddch(start_y + field_bottom_y, start_x + x, '-');
+    }
+    for(int y = 0; y < SCREEN_HEIGHT; y++) {
+        mvaddch(start_y + y, start_x, '|');
+        mvaddch(start_y + y, start_x + SCREEN_WIDTH - 1, '|');
+    }
+    mvprintw(start_y + field_bottom_y + 1, start_x + 2, "EXP:");
+    mvprintw(start_y + field_bottom_y + 2, start_x + 2, "[====================--------------------]");
+    mvprintw(start_y + field_bottom_y + 4, start_x + 2, "Press Q to return to title");
+    if(p->base.active){
+        mvaddch(start_y + (int)p->base.y, start_x + (int)p->base.x, p->base.symbol);
+    }
+
+    refresh();
+}
+
+// ゲームのメインループ
+void run_game(int start_x, int start_y){
+    Player player = {
+        .base = {
+            .x = (float)(SCREEN_WIDTH / 2),
+            .y = (float)(SCREEN_HEIGHT / 2),
+            .hp = 100,
+            .active = true,
+            .symbol = '@'
+        },
+        .level = 1,
+        .exp = 0,
+        .next_level_exp = 300,
+        .kill_count = 0
+    };
+}
+
 int main(int argc, char *argv[]){
     // エラーチェック
     if(argc > 1 || (strstr(argv[0], "survivor") == NULL)){
@@ -53,7 +115,7 @@ int main(int argc, char *argv[]){
 
     int choice = -1;
     while(1){
-        show_menu();
+        show_title();
         int ch = getch();
         if(ch == '1'){
             clear();
