@@ -158,8 +158,42 @@ void run_game(int start_x, int start_y){
             }
         }
 
+        // 弾と敵の当たり判定
+        for(int i = 0; i < MAX_BULLETS; i++){
+            for(int j = 0; j < MAX_ENEMIES; j++){
+                if((int)bullets[i].base.x == (int)enemies[j].base.x && (int)bullets[i].base.y == (int)enemies[j].base.y){
+                    bullets[i].base.active = false;
+                    enemies[j].base.hp -= 10;
+                    if(enemies[j].base.hp <= 0){
+                        enemies[j].base.active = false;
+                        player.kill_count++;
+                    }
+                    break;
+                }
+            }
+        }
+
+        // 敵の移動+衝突判定
+        bool is_gameover = false;
         for(int i = 0; i < MAX_ENEMIES; i++){
             if(enemies[i].base.active){
+                //反発処理
+                for(int j = 0; j < MAX_ENEMIES; j++){
+                    float rx = enemies[i].base.x - enemies[j].base.x;
+                    float ry = enemies[i].base.y - enemies[j].base.y;
+                    float r_dist = sqrtf(rx * rx + ry * ry);
+
+                    if(r_dist < 1.2f){ 
+                        if(r_dist < 0.1f){
+                            enemies[i].base.x += ((rand() % 3) - 1) * 0.2f;
+                            enemies[i].base.y += ((rand() % 3) - 1) * 0.2f;
+                        }else{
+                            enemies[i].base.x += (rx / r_dist) * 0.15f;
+                            enemies[i].base.y += (ry / r_dist) * 0.15f;
+                        }
+                    }
+                }
+                // プレイヤーまでの方向の計算
                 float dx = player.base.x - enemies[i].base.x;
                 float dy = player.base.y - enemies[i].base.y;
                 float distance = sqrtf(dx * dx + dy * dy);
@@ -169,15 +203,46 @@ void run_game(int start_x, int start_y){
                     enemies[i].base.y += (dy / distance) * enemies[i].speed;
                 }
 
+                if(enemies[i].base.x < 1.0f){
+                    enemies[i].base.x = 1.0f;
+                }
+                if(enemies[i].base.x > (float)(SCREEN_WIDTH - 2)){
+                    enemies[i].base.x = (float)(SCREEN_WIDTH - 2);
+                }
+                if(enemies[i].base.y < 5.0f){
+                    enemies[i].base.y = 5.0f;
+                }
+                if (enemies[i].base.y > (float)(field_bottom_y - 1)){
+                    enemies[i].base.y = (float)(field_bottom_y - 1);
+                }
+
                 if((int)enemies[i].base.x == (int)player.base.x && (int)enemies[i].base.y == (int)player.base.y){
                     player.base.hp -= 10;
                     enemies[i].base.active = false;
 
                     if(player.base.hp < 0){
                         player.base.hp = 0;
+                        is_gameover = true;
                     }
                 }
             }
+        }
+
+        // ゲームオーバー処理
+        if(is_gameover){
+            draw_game_screen(start_x, start_y, &player, bullets, MAX_BULLETS, enemies, MAX_ENEMIES);
+            int center_x = start_x + (SCREEN_WIDTH / 2);
+            int center_y = start_y + (SCREEN_HEIGHT / 2);
+
+            mvprintw(center_y - 1, center_x - 10, "********************");
+            mvprintw(center_y, center_x - 10, "*    GAME OVER     *");
+            mvprintw(center_y + 1, center_x - 10, "********************");
+            mvprintw(center_y + 3, center_x - 14, "Press any key to return");
+            refresh();
+
+            timeout(-1);
+            getch();
+            break;
         }
     }
 
