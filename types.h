@@ -3,6 +3,7 @@
 #include <stdbool.h>
 
 #define MAX_BULLETS 20
+#define MAX_ENEMIES 10
 
 typedef enum{
     DIR_UP,
@@ -35,5 +36,11 @@ typedef struct{
     Entity base;
     float vx, vy;
 } Bullet;
+
+// 敵の構造体
+typedef struct{
+    Entity base;
+    float speed;
+} Enemy;
 
 #endif

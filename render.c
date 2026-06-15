@@ -31,11 +31,18 @@ void show_title(int start_x, int start_y){
 }
 
 // ゲーム中のUI表示
-void draw_game_screen(int start_x, int start_y, Player *p, Bullet *bullets, int max_bullets){
+void draw_game_screen(int start_x, int start_y, Player *p, Bullet *bullets, int max_bullets, Enemy *enemies, int max_enemies){
     clear();
 
+    char hp_bar[21] = "----------";
+    int hp_segments = p->base.hp / 10;
+    for(int i = 0; i < 10; i++){
+        if(i < hp_segments) hp_bar[i] = '#';
+        else hp_bar[i] = '-';
+    }
+
     mvprintw(start_y + 1, start_x + 2, "TIME: 00:00 |");
-    mvprintw(start_y + 2, start_x + 2, "LV: %d | HP: [##########----------]", p->level);
+    mvprintw(start_y + 2, start_x + 2, "LV: %d | HP: [%s] (%d/100)", p->level, hp_bar, p->base.hp);
     for(int x = 1; x < SCREEN_WIDTH - 1; x++){
         mvaddch(start_y + 4, start_x + x, '-');
     }
@@ -56,6 +63,11 @@ void draw_game_screen(int start_x, int start_y, Player *p, Bullet *bullets, int 
     for(int i = 0; i < max_bullets; i++){
         if(bullets[i].base.active){
             mvaddch(start_y + (int)bullets[i].base.y, start_x + (int)bullets[i].base.x, bullets[i].base.symbol);
+        }
+    }
+    for(int i = 0; i < max_enemies; i++){
+        if(enemies[i].base.active){
+            mvaddch(start_y + (int)enemies[i].base.y, start_x + (int)enemies[i].base.x, enemies[i].base.symbol);
         }
     }
 

@@ -1,12 +1,14 @@
 CC = gcc
-CFLAGS = -Wall -Wextra -02
-LIBS = -lncurses
+CFLAGS = -Wall -Wextra -O2
+LIBS = -lncurses -lm
 
 TARGET = survivor
 
+SRCS = main.c render.c game.c
+
 all: $(TARGET)
 
-$(TARTGET): $(SRCS)
+$(TARGET): $(SRCS)
 		$(CC) $(CFLAGS) $(SRCS) -o $(TARGET) $(LIBS)
 
 clean:
